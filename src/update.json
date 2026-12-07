@@ -1,0 +1,102 @@
+{
+ "business": {
+  "version": "1.15.0",
+  "versionCode": 27,
+  "releaseDate": "2026-12-01",
+  "pc": {
+   "version": "2.10.0 Plus",
+   "versionCode": 19
+  },
+  "changelog": [
+   "Análisis (Android) e Inteligencia (PC): proyección de ventas a 7 y 30 días con su rango, «Se acaban pronto», mejores horas y días, gastos fuera de lo normal y «Simular un precio». Basado en tus datos; no garantiza ventas futuras.",
+   "Pasar datos entre celular, PC y versiones con un archivo .zyhdata: vista previa, sin duplicados y sin borrar nada.",
+   "PC: la IA del negocio ahora es igual a la de Android (dos redes que votan) y aprende cuando la corriges; botón «Olvidar lo aprendido».",
+   "PC: abonos parciales de fiados.",
+   "Android: cada venta guarda su hora.",
+   "Linux: paquete .deb que crea el ícono en el menú.",
+   "Corregido: un producto sin código se repetía al volver a importar."
+  ],
+  "downloads": {
+   "android": {
+    "url": "/productos/business/1.15/paquete/ZYH_Business_1.15.0.apk",
+    "sha256": "57f2c1dc99370f2aa6970836e262d84e48e8f539c5ee51f019e94e360616ef45",
+    "sizeBytes": 769494
+   },
+   "windows": {
+    "url": "/productos/business/1.15/paquete/ZYH_Business_PC.py",
+    "sha256": "b13d83ffdd5d2772cfdf5cdd9d2dd45d33113ffc9b3e6a5b581b9e88234300ed",
+    "sizeBytes": 773483
+   },
+   "linux": {
+    "url": "/productos/business/1.15/paquete/ZYH_Business_PC.py",
+    "sha256": "b13d83ffdd5d2772cfdf5cdd9d2dd45d33113ffc9b3e6a5b581b9e88234300ed",
+    "sizeBytes": 773483
+   }
+  }
+ },
+ "zyht32-ide": {
+  "version": "3.5.1",
+  "versionCode": 209,
+  "releaseDate": "2026-12-01",
+  "pc": {
+   "version": "1.10.0"
+  },
+  "changelog": [
+   "PC: usa el esptool del sistema si está instalado (apt install esptool), además del de Arduino y el de pip.",
+   "Linux: paquete .deb que crea el ícono en el menú.",
+   "Android: carga por USB corregida para el ESP32-S3 (en pruebas: aún no se ha probado con una placa física).",
+   "Android: los enlaces externos se abren en el navegador, no dentro de la app."
+  ],
+  "downloads": {
+   "android": {
+    "url": "/productos/zyht32-ide/3.5.1/paquete/ZYHT32_IDE_3.5.1.apk",
+    "sha256": "54b3ad09f764d99217377752b313d6bf8c1ab71ea4e5f1b2875ce2b2e4155ae5",
+    "sizeBytes": 1005042
+   },
+   "windows": {
+    "url": "/productos/zyht32-ide/3.5.1/paquete/ZYHT32_IDE_PC_1.10.0.zip",
+    "sha256": "dbea3f29373361e153b1c89e94fa8cee87a16783938a91fd54bc5b147e2dcbbc",
+    "sizeBytes": 81814
+   },
+   "linux": {
+    "url": "/productos/zyht32-ide/3.5.1/paquete/ZYHT32_IDE_PC_1.10.0.zip",
+    "sha256": "dbea3f29373361e153b1c89e94fa8cee87a16783938a91fd54bc5b147e2dcbbc",
+    "sizeBytes": 81814
+   }
+  }
+ },
+ "zyphora": {
+  "version": "1.7.1",
+  "versionCode": 9,
+  "releaseDate": "2026-12-01",
+  "pc": {
+   "version": "1.7.1",
+   "versionCode": 9
+  },
+  "changelog": [
+   "Nueva: Zyphora para PC (Windows y Linux), con la misma cuenta y los mismos chats.",
+   "Linux: paquete .deb que crea el ícono en el menú.",
+   "Mensajes temporales más livianos: la app ya no revisa todos los mensajes cada 30 s.",
+   "Las reacciones solo aceptan emojis y solo afectan a su propio chat.",
+   "Los enlaces externos se abren en el navegador, no dentro de la app.",
+   "Cuenta única con ZYH Business: ahora se verifica que la otra app sea la oficial."
+  ],
+  "downloads": {
+   "android": {
+    "url": "/productos/zyphora/1.7.1/paquete/Zyphora_1.7.1.apk",
+    "sha256": "2234ae3b82e0561452fb8bf73caae4d8e628a655c2e9cd2dd736eb3163fe3e49",
+    "sizeBytes": 437648
+   },
+   "windows": {
+    "url": "/productos/zyphora/1.7.1/paquete/Zyphora_PC_1.7.1.zip",
+    "sha256": "d92bf2e1d3c5073e0ae0de5c9f4ff8330c5452b9eb7de18db6ced0aa4b4bccfc",
+    "sizeBytes": 222690
+   },
+   "linux": {
+    "url": "/productos/zyphora/1.7.1/paquete/Zyphora_PC_1.7.1.zip",
+    "sha256": "d92bf2e1d3c5073e0ae0de5c9f4ff8330c5452b9eb7de18db6ced0aa4b4bccfc",
+    "sizeBytes": 222690
+   }
+  }
+ }
+}

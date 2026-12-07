@@ -1,0 +1,338 @@
+# ZYH Web — tu servidor gratis
+
+Esta carpeta es la web de ZYH Studios: cuentas ZYH, paquetes y licencias. También es la
+que responde a las apps cuando preguntan si tienes plan.
+
+Corre en **Cloudflare Workers**, que tiene un plan **gratis de verdad** (no es una prueba de
+30 días y no pide tarjeta para empezar). Con la base de datos D1, también gratis, no hay que
+pagar nada para arrancar.
+
+## Novedades de la 3.3.2
+- **Zyphora web y Business web solo para el equipo.** Los archivos de `/zyphora/app/` y `/business/app/` ya no los sirve el hosting directo: pasan por el servidor, que deja entrar solo a cuentas con el permiso `webapps.usar` (el dueño y el CEO lo tienen; el rol Desarrollador también; en Administrar › Roles se puede dar a otros). Los demás ven una página «solo para el equipo». Los enlaces, la guía de Business web y el botón «Abrir en la web» solo aparecen para el equipo. El chat de Zyphora (API) y las apps no cambian.
+- **ZYHT32 OS 1.3.0-1:** una sola descarga, la carpeta de Google Drive (`descargaExterna` en `productos/zyht32-os/config.json`). La web no guarda copias de la ISO. Para cambiar el enlace edita ese campo.
+- **Avisos de actualización del OS:** `/api/novedades?app=zyht32-os` ahora trae `externa` (nombre y enlace de Drive) en lugar de archivos. El OS puede AVISAR que hay una versión nueva, pero no puede bajar el `.deb` solo desde Drive (exige https del mismo servidor y SHA-256). Si quieres que el OS se actualice solo, el `.deb` (menos de 200 MB) se puede subir en Administrar › Subir versión (app «zyht32-os»).
+- ZYH Business PC 2.13.2 Plus (versionCode 23) en la beta 1.18.0. Los APK siguen sin firmar, así que Android sigue sin descarga hasta que los firmes.
+
+## Novedades de la 3.3.1 (parche 1)
+- **Administrar › Subir versión (OS y apps):** subes el archivo desde la web (hasta 450 MB cada uno). Se guarda en la base de datos por partes de 900 KB y se descarga en `/api/descarga/<id>`. Eliges si es OS, app, herramienta u otro, y para qué es (Linux, Windows, Android, PC virtual, USB…). Si la app estaba «no disponible», al subirle una versión pasa a disponible.
+- **Límite honesto:** la base D1 del plan gratis ronda los 500 MB en total. Un ISO grande puede no caber: para eso sigue la carpeta `productos/<app>/<versión>/paquete/` (GitHub) o un enlace externo.
+- **Administrar › Recursos y espacio:** peso de la carpeta pública por carpeta, uso de la base, registros, y tu equipo en vivo (CPU, RAM, disco y GPU de tu navegador). El consumo del *servidor* (peticiones y CPU por petición) sale solo si agregas en Cloudflare `CF_ACCOUNT_ID` y el secreto `CF_API_TOKEN` (permiso «Account Analytics: Read»). Cloudflare no da RAM ni GPU de servidor.
+- **Navidad automática:** `tema_modo` = auto (cada año 1 dic – 6 ene), navidad (siempre) o ninguno, desde Administrar › Recursos.
+- **Avisos de actualización (OS y apps):** `GET /api/novedades?app=<app>&v=<versión instalada>` responde `hay` (estable más nueva), `hayBeta`, y los datos y enlaces de descarga con su SHA-256. La respuesta sale de la memoria rápida de Cloudflare y se renueva cada 60 s (al subir o borrar una versión se renueva al instante en esa ciudad), así que 100 equipos por segundo no tocan la base de datos. Cada OS debe consultar cada 30–60 min empezando en un momento al azar. Sin parámetros devuelve todas las apps. No cuenta cuántos equipos preguntan (contarlos uno a uno gastaría la base).
+- **Panel rápido en el inicio** para el equipo (según sus permisos).
+- Permisos nuevos: `versiones.subir` y `recursos.ver` (el dueño los tiene; el rol Desarrollador recibe `versiones.subir`).
+
+## Qué incluye el plan gratis (al 10 de noviembre de 2026)
+
+| | Gratis |
+|---|---|
+| Peticiones al servidor | 100 000 al día |
+| Tiempo de CPU | 10 ms por petición |
+| Base de datos D1 | 5 GB · 5 millones de filas leídas y 100 000 escritas al día |
+| La web en sí (HTML, CSS, imágenes) | gratis e ilimitada |
+
+Para una tienda que empieza, eso sobra. Si algún día se queda corto, el plan de pago
+arranca en US$5 al mes.
+
+---
+
+## 1. Conseguir el servidor (10 minutos)
+
+1. Crea una cuenta en <https://dash.cloudflare.com/sign-up>. Es gratis.
+2. Instala Node.js (versión 20 o más nueva) desde <https://nodejs.org>.
+3. Abre una terminal en esta carpeta y escribe:
+
+   ```bash
+   npm install
+   npx wrangler login
+   ```
+
+   Se abre el navegador para que autorices tu cuenta.
+
+4. Publica:
+
+   ```bash
+   npm run deploy
+   ```
+
+   Wrangler crea sola la base de datos D1 y te da una dirección tipo
+   `https://zyh-web.TU-USUARIO.workers.dev`. Esa es tu web.
+
+> Si tu versión de wrangler pide el `database_id`, créala a mano con
+> `npx wrangler d1 create zyh-web` y pega el id que te dé en `wrangler.jsonc`.
+
+### Probar antes, en tu propio equipo
+
+```bash
+npm run dev
+```
+
+Abre <http://localhost:8787>. Todo funciona igual, con una base de datos local.
+
+---
+
+## 2. La primera cuenta es la tuya
+
+Entra a tu web y crea una cuenta en **Entrar → Crear una cuenta ZYH**.
+
+**La primera cuenta que se registra queda como administrador.** Créala tú antes de
+compartir la dirección con nadie. Desde "Administrar" puedes:
+
+- darle un plan a cualquier usuario (producto, plan, días y dispositivos extra),
+- liberar los equipos de una licencia o quitarla,
+- publicar o rechazar los paquetes que suba la gente,
+- bloquear cuentas o hacer administrador a alguien más.
+
+Cómo cobras: el cliente paga con los botones de PayPal de la página del producto, indicando su usuario
+ZYH y el plan; tú le activas el plan en "Administrar". La app lo detecta sola.
+
+---
+
+## 3. Conectar las apps con tu web
+
+Cada app trae un botón **"Entrar con cuenta ZYH"** en su pantalla de planes. Abajo de ese
+cuadro hay un campo **Servidor**: pega ahí la dirección de tu web y pulsa Guardar.
+
+Para que las apps salgan ya apuntando a tu web (y no haya que escribirla), cambia esta
+línea antes de repartirlas, en `apps/_core/zyhcore/account.py`:
+
+```python
+BASE_DEFAULT = "https://zyh-web.TU-USUARIO.workers.dev"
+```
+
+Lo que viaja entre la app y la web:
+
+- la contraseña **nunca** sale del equipo: se deriva con PBKDF2 (200 000 vueltas) y solo
+  viaja el resultado;
+- del equipo solo se manda un **hash**, nunca la identificación del dispositivo;
+- la sesión se guarda cifrada en el equipo (formato `.zyhd`).
+
+Si te quedas sin internet, las apps siguen funcionando con la licencia guardada
+(hasta 7 días de gracia).
+
+---
+
+## 4. Subir el código a GitHub (opcional pero recomendado)
+
+```bash
+git init
+git add .
+git commit -m "ZYH Web"
+git branch -M main
+git remote add origin https://github.com/TU-USUARIO/zyh-web.git
+git push -u origin main
+```
+
+Después, en el panel de Cloudflare → Workers & Pages → tu worker → **Settings → Builds**,
+conecta el repositorio. A partir de ahí, cada `git push` publica la web sola.
+
+---
+
+## 5. Tu dominio propio (opcional)
+
+Con un dominio (unos US$10 al año) puedes usar `zyhstudios.com` en vez de
+`workers.dev`: panel de Cloudflare → tu worker → **Settings → Domains & Routes → Add**.
+El certificado HTTPS es automático y gratis.
+
+---
+
+## Qué hay en cada archivo
+
+```
+src/worker.js      El servidor: cuentas, sesiones, paquetes, licencias y administración.
+public/index.html  La página.
+public/app.js      La interfaz (sin librerías externas).
+public/styles.css  Los estilos.
+wrangler.jsonc     La configuración de Cloudflare.
+```
+
+Las subidas (icono, imágenes y archivo del paquete) se guardan en la propia base de datos
+en trozos de 512 KB. Límites: icono 512 KB, imagen 2 MB, paquete 15 MB. Si un paquete pesa
+más, se pone un enlace de descarga `https://` (por ejemplo, a una release de GitHub).
+
+## Cosas que conviene saber
+
+- El plan gratis da 10 ms de CPU por petición, por eso la contraseña se deriva en el
+  navegador y la app, no en el servidor.
+- Si borras el worker, se borra la base de datos. Haz copias con
+  `npx wrangler d1 export zyh-web --output respaldo.sql`.
+- La primera cuenta es administrador: no publiques la dirección antes de crearla.
+
+---
+
+## Carpetas: tú solo subes archivos
+
+La web se arma sola leyendo las carpetas. En Cloudflare, en Settings → Build configuration, el **Build command** es `node tools/build.mjs` (ya configurado).
+
+```
+public/videos/                       videos del inicio (cualquier .mp4)  + config.json (título, autoplay, loop, muted)
+public/productos/<producto>/
+    config.json                      nombre, descripción, orden, planes, extras, "compatible", "zyhos"
+    logo.png
+    <version>/                       ejemplo 1.0  (cada versión nueva es una carpeta nueva: 1.1, 2.0…)
+        notas.txt                    qué trae esta versión
+        imagenes/                    capturas (jpg/png/webp)
+        videos/                      videos de esta versión
+        paquete/                     el .zip que se descarga
+```
+
+- Una carpeta de producto nueva = página nueva (`/productos/<producto>/<version>/`) y su zona en el inicio.
+- Una versión nueva = carpeta nueva; la web ofrece las versiones en un selector y deja la última por defecto.
+- `"zyhos": true` en `config.json` añade "incluyendo ZYH OS" al texto de compatibilidad (hoy está en `false`).
+- Los pagos están en `config.json` de cada producto: `boton` (enlace de pago de PayPal) y `carrito` (artículo del carrito).
+- No pongas tu correo ni tu número en videos, imágenes ni textos: todo lo de `public/` es público.
+
+---
+
+## Añadir una app a la web (sin tocar código)
+La web trae las 6 apps; para añadir otra una app copia `public/productos/_plantilla` con el nombre corto de tu app (sin `_`),
+llena `config.json` (nombre, descripción, planes y botón de PayPal) y pon `logo.png`, `1.0/paquete/<app>.zip`, `1.0/imagenes/` y `1.0/videos/`.
+Al desplegar, la app sale sola en el menú **Apps**, en la portada y con su página; sus planes y precios se activan en el servidor.
+
+---
+
+## Zyphora en la web (v1.5)
+Entra a **#/zyphora** con tu Cuenta ZYH: sala general, chats privados, grupos, notificaciones (sin leer), 8 temas y 9 fondos
+(los 6 de Zyphora, los 6 fondos de pantalla del ZYHT32 y tu propia imagen). El botón 🔗 da un código de 6 dígitos para vincular un ZYHT32.
+La API para el aparato está en `ZYHT32_API.txt`.
+
+## Zyphora v1.6 (compatible con ZYHT32 OS 1.0.14 "nuevo2")
+- Notas de voz (la web graba y envía MP3 mono 16 kHz 64 kbps igual que el ZYHT32; se oyen en los dos lados), emojis, avisos del navegador con sonido, buscador de chats, borrar tus mensajes y separadores de día.
+- El ZYHT32 manda los destinos sin @ ni #: el servidor lo entiende. Todo el protocolo está en `ZYHT32_API.txt`.
+- Los audios usan el codificador lamejs (LGPL) incluido en `public/vendor/`.
+
+## 1.7 — ZYH Business conectado
+- Buzón /api/zr/* (chat PC<->celular cifrado, opiniones, solicitudes, avisos).
+- Business 1.1 con el APK de Android y el .py nuevo (public/productos/business/1.1/paquete).
+- Panel: Administrar > "ZYH Business (avisos y opiniones)".
+
+## 1.8 — apps conectadas al servidor
+- ZYH Business (PC y celular): /api/login, /api/license, /api/zr/* (chat, pedidos, opiniones, avisos, solicitudes) y /api/update/business.
+  Las actualizaciones se arman solas: pon "versionCode" (y "version") en public/productos/business/<version>/version.json y deja en paquete/ el .py (PC) y el .apk (Android). El build calcula el SHA-256.
+- ZYH Remote: relay por Internet en wss://TU-WEB/ws (Durable Object "ZyhRelay", ya declarado en wrangler.jsonc). En la app, Ajustes > Internet (relay): escribe  wss://zyhstudios.lagstudiosceo.workers.dev
+  Opcional: crea el secreto RELAY_TOKEN en Cloudflare (Variables y secretos) y pon el mismo texto en «Token del relay» de la app para que solo tú lo uses.
+- ZYHT32 IDE Android 3.2: usa /api/login, /api/logout y la Tienda ZYHT32 (/api/store/*), que ya existían.
+- Productos nuevos en la web: ZYH Remote (1.0) y ZYHT32 IDE 3.2 (Android).
+
+## Subir a GitHub con pocos archivos (carpeta /paquetes)
+Todo .zip que pongas en la carpeta `paquetes/` del repo se abre solo dentro de `public/` cuando Cloudflare arma la web (lo hace `tools/build.mjs`).
+- Los .zip llevan las rutas tal como van dentro de public (por ejemplo `productos/remote/1.0/notas.txt`). Se abren en orden alfabético y lo de un zip posterior reemplaza lo anterior.
+- Para añadir o cambiar un producto: crea un .zip con su carpeta (`productos/<nombre>/…`), llámalo por ejemplo `04_remote.zip` y súbelo a `paquetes/`.
+- Los .zip de este repo: 01_web (páginas, estilos, scripts), 02_videos, 03_productos.
+
+## 1.9
+- Business 1.6 (Android 1.6.2, PC 2.6.0 Plus) con plan Gratuito y lo que incluye cada plan.
+- /api/update/<producto> responde la versión de PC al programa de PC (si version.json trae "pc": {version, versionCode}).
+- Zyphora para Android 1.1 (producto nuevo, gratis) y ZYH Remote 1.0.1.
+
+## 1.9.1 — recuperar cuenta
+- Administrar > cuenta > "Recuperar cuenta": genera una contraseña temporal (se crea en tu navegador; al servidor solo llega la clave derivada). Cierra las sesiones de la persona y la web le obliga a poner una nueva. Queda en el historial. Permiso nuevo: cuentas.restablecer (el dueño y Administrador lo tienen).
+
+## 2.0 — verificación en dos pasos y recuperación de cuenta
+- Verificación en dos pasos (TOTP, Google Authenticator/Aegis/Authy) en Mi cuenta. Al entrar se pide el código o uno de los 8 códigos de respaldo.
+  API: POST /api/2fa/setup → {secret, uri}; POST /api/2fa/enable {code} → {backup_codes}; POST /api/2fa/disable {code}.
+  /api/login: si la cuenta la tiene y falta el código responde 401 {need_2fa:true, error}; se reintenta con el mismo cuerpo + "code".
+- Recuperar cuenta: /#/recuperar. La persona escribe su usuario, correo, una contraseña nueva y cómo contactarla, y recibe un número de solicitud.
+  El equipo la aprueba en Administrar > Recuperar cuentas (puede quitar también la verificación en dos pasos). Vence a los 7 días.
+- Business 1.8.0 (Android, código 19) y Zyphora 1.3.0 con chat compartido.
+
+## 2.1 — soporte de cuentas y llamadas de Zyphora
+### Soporte de cuentas (Administrar > Soporte de cuentas)
+- Desbloquear (intentos fallidos), poner contraseña nueva, cambiar el nombre de usuario (con contraseña nueva), quitar dos pasos y cerrar sesiones.
+- Cada acción pide un código de la herramienta de PC `ZYH_Soporte.py`: 5 códigos de 5 caracteres que cambian cada minuto; cada uno sirve una vez.
+- El dueño crea la «clave de soporte» en esa pestaña (o pon el secreto SUPPORT_KEY en Cloudflare). La herramienta la guarda cifrada con un PIN.
+- La herramienta también hace las acciones directo (POST /api/support-tool firmado con HMAC-SHA256 de "ts\ncuerpo", cabeceras X-ZYH-TS y X-ZYH-Sig), aunque nadie pueda entrar a la web.
+- Las contraseñas no se pueden ver: el servidor no las guarda.
+
+### Llamadas de Zyphora (solo el puente)
+- WebSocket: wss://TU-WEB/call?room=<id de la llamada, 16-64 letras/números/-/_>&token=<token de sesión de la app>
+  - El servidor responde {"t":"hola","id":"<tu id>","user":"<tu usuario>","peers":[{id,user}…]}.
+  - Cuando alguien entra o sale llega {"t":"entra"|"sale","id","user"}.
+  - Lo que mandes como JSON llega a los demás con "from" (id) y "user" puestos por el servidor. Si pones "to":"<id>", llega solo a esa persona.
+    Úsalo para la señalización WebRTC: {"t":"offer"|"answer"|"ice", …}. {"t":"ping"} responde {"t":"pong"}.
+  - Mensajes binarios (máx. 64 KB) se reenvían tal cual a los demás: sirven de respaldo para el audio si no hay conexión directa.
+  - Máximo 8 personas por llamada.
+- GET /api/call/ice (con sesión) → {"iceServers":[…]} con STUN. Si pones los secretos TURN_URLS, TURN_USER y TURN_PASS, también devuelve tu servidor TURN.
+- Para timbrar: quien llama crea un id al azar y lo manda por el chat cifrado (por ejemplo {"tipo":"llamada","room":"…"}). El otro entra a la misma sala.
+- Se activa con el Durable Object "ZyhCall" (ya declarado en wrangler.jsonc, migración v2-call).
+
+## 2.2
+- Business 1.9.0 (Android, código 20) y Zyphora 1.4.0, con llamadas por el puente /call.
+
+## 2.3 — los mismos chats en todas las apps y agregar por usuario o ID
+- Bóveda de chats: GET /api/zr/vault → {v, blob, updated_at} ({v:0, blob:null} si no hay). PUT /api/zr/vault {blob, v_prev} → {v}; si otra app guardó antes: 409 {error, v, blob} para fusionar y reintentar. Máx. 700 000 caracteres. La llave sale de la contraseña en el teléfono (PBKDF2 "zyh-vault:usuario"); el servidor nunca la ve.
+- Llaves públicas: PUT /api/zr/pubkey {pub} (P-256 raw de 65 bytes en base64).
+- Buscar: GET /api/zr/user?q=<usuario o ID> → {username, code, pub|null}; 404 si no existe.
+- Invitar: POST /api/zr/invite {to, blob} (403 si te bloqueó). Recibir: GET /api/zr/invites?after=<seq> → {items:[{seq, from, from_code, blob, at}]}. Se guardan 30 días.
+- Bloquear: POST /api/zr/block {user}; DELETE /api/zr/block/<usuario>; GET /api/zr/block → {blocked:[…]}.
+- Business 1.10.0 (código 21) y Zyphora 1.5.0.
+
+## 2.4 — anuncios, novedades y ejemplos (sin tocar código)
+- Anuncios del inicio: imágenes o videos en `public/anuncios/` (ver su LEEME.txt). Salen arriba en el inicio y rotan.
+- Ejemplos de cada app: imágenes y videos en `public/productos/<app>/ejemplos/`. Salen en la página de la app para todas sus versiones.
+- "Actualización de <app> <versión>": sale sola en el inicio (Últimas actualizaciones) y en la página de la app cuando agregas una carpeta de versión con `notas.txt` y `version.json` con "fecha".
+- Servidor: GET /api/zr/news devuelve can_post; POST /api/zr/news (con permiso) publica desde las apps; /api/zr/proposals (POST cualquiera con cuenta, GET el equipo); /api/update/zyphora.
+- Business 1.12.0 (código 23) y Zyphora 1.6.0 (código 7).
+
+## ZYH Web 1.2.0 (repo 3.3) — 3-dic-2026 (noche, 2.ª)
+- Administrar › «Apps (crear, editar, habilitar)»: tabla D1 `app_overrides`. Habilitar/deshabilitar (una app deshabilitada no se descarga ni se
+  vende; el servidor rechaza «Ya pagué»), ocultar, cambiar textos y crear fichas «próximamente» (`/productos/ficha/?app=<id>`).
+  También arma `version.json` + `notas.txt` para una versión nueva. Los archivos (APK/.deb/.zip) se siguen subiendo a GitHub. Permiso: `apps.gestionar`.
+- «Pídenos algo» (#/peticiones): peticiones, ideas, errores y apps nuevas de los usuarios (tabla `peticiones`, máx. 6 al día).
+  El CEO las ve en Administrar › «Peticiones de usuarios» (permiso `peticiones.ver`) con estado y respuesta.
+- Inicio sin estadísticas; apps en bloques (bento). Santa y gorro en SVG/PNG (`public/tema/`). La nieve cae solo arriba, con colores ZYH.
+- Guías ampliadas y agrupadas (cuenta, planes, betas, Business, Zyphora, IDE, Grabador).
+
+## ZYH Web 1.1.0 (repo 3.2) — 3-dic-2026 (noche)
+- Beta nuevas (sustituyen a las anteriores): Business 1.18.0 (30) / PC 2.13.0 Plus (22), Zyphora 1.9.0 (12) / PC 1.9.0 (12),
+  ZYHT32 IDE 3.6.0 (210) / PC 1.11.0 (con ZVID adentro). Los APK vinieron «sin firmar» y NO se instalan, así que las betas salen
+  SOLO con .deb y PC; `version.json` lleva `"aviso"` (se muestra en la página). Cuando tengas el APK firmado: ponlo en `paquete/`
+  y quita `"beta": true`.
+- App nueva: ZYH Grabador 1.0.0 (carpeta `grabador`, Linux y Windows).
+- ZVID: `"movidoA": "zyht32-ide"` en su config → la página dice «ZVID ahora vive dentro de ZYHT32 IDE».
+- ZYHT32 OS: sigue «no disponible» (`"disponible": false`) pero con la ficha nueva (Ubuntu 24.04, requisitos, límites, créditos).
+  Cuando haya ISO: quita `disponible:false` y publica `GET /api/update/zyht32-os` (lo usa el Grabador; ISO en R2, no en el Worker).
+- Tema navideño automático (1 dic – 6 ene) en `comun.js`: nieve, gorro en el logo y botón 🎄 para quitarlo. Tabla `TEMPORADAS` editable.
+- Pendiente cuando haya APK firmados: rutas `/api/update/zyh-business-deb`, `zyphora-deb`, `zyht32-ide-deb`, `zyh-grabador-deb`
+  ({version,url,sha256}) para «Actualizar apps ZYH» del OS. No se crearon todavía.
+
+## ZYH Web 1.0.1 (repo 3.1) — versiones beta del 3-dic-2026
+- Versiones BETA: pon `"beta": true` en version.json. La versión se puede descargar y sale con la etiqueta BETA y un aviso,
+  pero NO entra en /api/update/<app> (la actualización automática sigue en la estable) ni en la web de la app (/business/app/,
+  /zyphora/app/ se sacan de la última estable). La página de la app abre por defecto la estable; la beta se elige en «Elige otra versión».
+  Cuando el APK esté firmado con las llaves oficiales: cambia el APK de prueba por el firmado y quita "beta" (o pon false).
+- ZYH Business 1.17.0 (29) / PC 2.12.0 Plus (21) y Zyphora 1.8.0 (11) / PC 1.8.0 (11) publicados como BETA con el APK «PRUEBA»
+  (solo se instala en un celular que no tenga la app; no se instala encima de la oficial).
+- Apps "no disponibles": `"disponible": false` en config.json → página «En pruebas · no disponible», sin descargas ni planes.
+  El servidor conserva sus planes (licencias viejas, panel del CEO) pero no acepta compras nuevas («Ya pagué»). Así están
+  ZYH Bridged, Compressor, Browser, Remote y ZVID. Para volver a venderlas, quita "disponible": false.
+- config.json acepta "privacidad" (texto) y "creditos" ([nombre, texto, enlace]); los créditos de todas las apps salen en #/creditos.
+- Panel del CEO (Administrar > Opiniones): los reportes de tiendas del mapa de Zyphora (product "zyphora-tiendas") salen aparte.
+
+## ZYH Web 1.0 (repo 3.0) — lanzamiento del 1-dic-2026
+- Apariencia nueva con animaciones (respeta «reducir movimiento» del sistema). Partes compartidas en public/comun.js.
+- Barra de arriba: tu foto de perfil y tu nombre de usuario, con menú (Mi cuenta, Administrar, Cerrar sesión).
+  Foto: PUT/DELETE /api/avatar (JPG/PNG/WEBP, máx. 200 KB; la web la recorta a 256×256) y GET /api/avatar. /api/me trae "avatar".
+- Zyphora web (/zyphora/app/) y ZYH Business web (/business/app/): tools/build.mjs saca la interfaz del .apk de la última
+  versión (config.json → "web") y le pone web-puente.js en lugar del puente de Android. Al subir un .apk nuevo, la web se actualiza sola.
+  ZYH Business web guarda los datos en el navegador (igual que el celular) y pide plan activo, como la app.
+  El chat viejo de la web (para hablar con el ZYHT32) sigue en #/zyphora-zyht32.
+- Versiones: Business 1.15.0 (27) / PC 2.10.0 Plus (19), Zyphora 1.7.1 (9) + PC, ZYHT32 IDE 3.5.1 (209) / PC 1.10.0, con .deb.
+  Cada descarga muestra tamaño y SHA-256. ZYH Audio salió de la web. ZYHT32 OS tiene página "En desarrollo" (config "estado").
+- Página de cada app: destacados, descargas, requisitos, videos, guías, preguntas, limitaciones e historial (todo desde config.json).
+- Guías (#/guias) e historial (#/historial, desde public/historial.json).
+
+## 2.6 — versiones del 1-dic-2026
+- ZYH Business 1.14.0 (Android, versionCode 26) y 2.9.0 Plus (PC, versionCode 18). La PC se actualiza sola con ZYH_Business_PC.py.
+- Zyphora 1.7.1 (versionCode 9) y la NUEVA Zyphora para PC 1.7.1 (zip para Windows y Linux).
+- ZYHT32 IED 3.5.1 (versionCode 209) e IDE de PC 1.9.1.
+- Los botones de descarga dicen para qué sistema es cada archivo.
+
+## 2.5 — hiperactualización del 29-nov-2026
+- ZYH Business 1.13 (Android, código 24) y PC 2.8.0 Plus (código 16), Zyphora 1.7.0 (8), ZYHT32 IDE: IED Android 3.5.0 (208) + IDE de PC 1.9.0, y ZYH Audio 1.1.0 (producto nuevo).
+- /api/update/business, /zyphora, /zyht32-ide y /audio salen solos de version.json (el .zip de PC se usa para Windows/Linux cuando no hay .py).
+- Noticias: GET /api/zr/news trae "left" (segundos que quedan) y "can_post"; POST y DELETE /api/zr/news/<id> solo CEO/admin. En Administrar > ZYH Business: "Solo ZYH Business" = app "phone".
+- Propuestas: GET /api/zr/proposals trae user y status; el equipo marca nueva / en estudio / hecha / descartada.
+- GET /api/zr/blocks (lista de bloqueados).
+- version.json acepta "nueva": true para que la web diga «Nueva app».
+- Pendiente (opcional): /api/zr/push para avisos con la app cerrada (necesita un servicio de push).
